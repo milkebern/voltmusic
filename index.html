@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Volt Music - Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-yellow: #f0db4f;
+            --bg-black: #0a0a0a;
+            --card-grey: #1a1a1a;
+            --text-grey: #b3b3b3;
+            --hover-grey: #282828;
+            --white: #ffffff;
+            --sidebar-width-collapsed: 72px;
+            --sidebar-width-expanded: 230px;
+            --player-height: 90px;
+            --header-height: 64px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Space Grotesk', 'Segoe UI', sans-serif; -webkit-tap-highlight-color: transparent; }
+
+        html, body { height: 100%; overflow: hidden; }
+
+        body {
+            background-color: var(--bg-black);
+            color: var(--white);
+            display: flex;
+            height: 100vh;
+            height: 100dvh;
+        }
+
+        /* ============================
+           SIDEBAR (desktop)
+        ============================ */
+        nav {
+            width: var(--sidebar-width-collapsed);
+            background-color: #000;
+            display: flex;
+            flex-direction: column;
+            padding: 20px 12px;
+            gap: 8px;
+            border-right: 1px solid #1f1f1f;
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+            white-space: nowrap;
+            z-index: 200;
+            flex-shrink: 0;
+        }
+
+        nav:hover {
+            width: var(--sidebar-width-expanded);
+        }
+
+        .logo {
+            color: var(--primary-yellow);
+            font-size: 1.4rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 8px 10px 20px;
+            letter-spacing: 1px;
+        }
+
+        .logo svg { flex-shrink: 0; }
+
+        .nav-link {
+            color: var(--text-grey);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 10px 10px;
+            border-radius: 8px;
+            transition: background 0.2s, color 0.2s;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .nav-link svg { width: 22px; height: 22px; flex-shrink: 0; fill: currentColor; }
+        .nav-link span { opacity: 0; transition: opacity 0.15s; }
+        nav:hover .nav-link span { opacity: 1; }
+        .nav-link:hover { color: var(--white); background: var(--hover-grey); }
+        .nav-link.active { color: var(--primary-yellow); background: rgba(240,219,79,0.08); }
+
+        .nav-divider { border: none; border-top: 1px solid #222; margin: 10px 0; }
+
+        /* ============================
+           CONTENT WRAPPER
+        ============================ */
+        .content-wrapper {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ============================
+           HEADER
+        ============================ */
+        header {
+            height: var(--header-height);
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: rgba(10, 10, 10, 0.9);
+            backdrop-filter: blur(12px);
+            z-index: 100;
+            flex-shrink: 0;
+            border-bottom: 1px solid #1a1a1a;
+        }
+
+        .header-left { display: flex; align-items: center; gap: 10px; }
+
+        .back-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 34px; height: 34px;
+            border-radius: 50%;
+            background: var(--card-grey);
+            border: none;
+            cursor: pointer;
+            color: white;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+
+        .back-btn.visible { display: flex; }
+
+        .search-container {
+            position: relative;
+            flex: 1;
+            max-width: 400px;
+        }
+
+        .search-container input {
+            width: 100%;
+            padding: 10px 16px 10px 42px;
+            border-radius: 24px;
+            border: 1px solid transparent;
+            background-color: var(--card-grey);
+            color: white;
+            outline: none;
+            transition: 0.3s;
+            font-size: 0.875rem;
+            font-family: inherit;
+        }
+
+        .search-container input:focus {
+            border-color: var(--primary-yellow);
+            background-color: #222;
+            box-shadow: 0 0 0 3px rgba(240,219,79,0.08);
+        }
+
+        .search-container svg {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            fill: var(--text-grey);
+            pointer-events: none;
+        }
+
+        .user-avatar {
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            background: var(--primary-yellow);
+            display: flex; align-items: center; justify-content: center;
+            color: black; font-weight: 800; font-size: 0.8rem;
+            cursor: pointer; flex-shrink: 0;
+        }
+
+        /* ============================
+           MAIN SCROLL AREA
+        ============================ */
+        main {
+            flex-grow: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            background: linear-gradient(180deg, #181810 0%, var(--bg-black) 35%);
+            padding-bottom: calc(var(--player-height) + 60px); /* extra for mobile tab bar */
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .view { display: none; animation: fadeIn 0.35s ease; }
+        .view.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        section { margin-bottom: 36px; padding: 0 24px; }
+        h2 { margin-bottom: 18px; font-size: 1.3rem; font-weight: 700; border-left: 3px solid var(--primary-yellow); padding-left: 14px; }
+
+        /* ============================
+           HORIZONTAL SCROLL
+        ============================ */
+        .horizontal-scroll {
+            display: flex;
+            gap: 16px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            -webkit-overflow-scrolling: touch;
+            scroll-snap-type: x mandatory;
+        }
+        .horizontal-scroll::-webkit-scrollbar { height: 4px; }
+        .horizontal-scroll::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+
+        .album-card {
+            min-width: 160px;
+            max-width: 160px;
+            background-color: var(--card-grey);
+            padding: 14px;
+            border-radius: 10px;
+            transition: background 0.25s, transform 0.25s;
+            cursor: pointer;
+            scroll-snap-align: start;
+            flex-shrink: 0;
+        }
+
+        .album-card:hover { background-color: var(--hover-grey); transform: translateY(-4px); }
+        .album-art { width: 100%; aspect-ratio: 1; border-radius: 6px; margin-bottom: 12px; }
+        .album-card h4 { font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .album-card p { font-size: 0.75rem; color: var(--text-grey); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* ============================
+           PODCAST GRID
+        ============================ */
+        .podcast-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .podcast-card {
+            background-color: var(--card-grey);
+            display: flex;
+            gap: 14px;
+            padding: 12px;
+            border-radius: 10px;
+            align-items: center;
+            border: 1px solid transparent;
+            transition: 0.2s;
+            cursor: pointer;
+        }
+        .podcast-card:hover { border-color: var(--primary-yellow); background: #111; }
+        .podcast-img { width: 72px; height: 72px; border-radius: 8px; flex-shrink: 0; }
+        .podcast-card h4 { font-size: 0.9rem; font-weight: 600; margin-bottom: 4px; }
+        .podcast-card p { font-size: 0.78rem; color: var(--text-grey); }
+
+        /* ============================
+           GENRE GRID
+        ============================ */
+        .genre-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 14px;
+        }
+
+        .genre-card {
+            height: 110px;
+            border-radius: 10px;
+            padding: 16px;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.2s, filter 0.2s;
+        }
+        .genre-card:hover { transform: scale(1.04); filter: brightness(1.1); }
+        .genre-card:active { transform: scale(0.97); }
+
+        .genre-card h3 { font-size: 1.1rem; font-weight: 800; position: relative; z-index: 2; }
+        .genre-card p { font-size: 0.72rem; color: rgba(255,255,255,0.7); position: relative; z-index: 2; margin-top: 4px; }
+
+        .genre-card .bg-note {
+            position: absolute;
+            right: -8px; bottom: -12px;
+            font-size: 5rem;
+            opacity: 0.18;
+            transform: rotate(20deg);
+            line-height: 1;
+            user-select: none;
+        }
+
+        /* ============================
+           LIBRARY / LIKED SONGS
+        ============================ */
+        .library-hero {
+            padding: 48px 24px 28px;
+            display: flex;
+            align-items: flex-end;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .liked-heart-big {
+            width: 160px; height: 160px;
+            background: linear-gradient(135deg, #450af5, #c4efd9);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 4.5rem;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+            flex-shrink: 0;
+        }
+
+        .song-table { width: 100%; border-collapse: collapse; }
+        .song-table th {
+            text-align: left;
+            color: var(--text-grey);
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding: 10px 10px;
+            border-bottom: 1px solid #2a2a2a;
+        }
+        .song-table tr { transition: background 0.15s; cursor: pointer; }
+        .song-table tbody tr:hover { background: rgba(255,255,255,0.05); }
+        .song-table td { padding: 10px 10px; font-size: 0.88rem; }
+        .track-cell { display: flex; align-items: center; gap: 14px; }
+        .small-art { width: 40px; height: 40px; border-radius: 4px; flex-shrink: 0; }
+        .track-cell h4 { font-size: 0.88rem; font-weight: 500; }
+        .track-cell p { font-size: 0.75rem; color: var(--text-grey); }
+
+        /* ============================
+           GENRE SONGS VIEW
+        ============================ */
+        .genre-hero {
+            padding: 60px 24px 30px;
+            background: linear-gradient(to bottom, var(--genre-color, #333), transparent);
+        }
+
+        .genre-hero h1 { font-size: 3rem; font-weight: 800; letter-spacing: -1px; }
+        .genre-hero p { color: rgba(255,255,255,0.7); font-size: 0.9rem; margin-top: 6px; }
+
+        /* ============================
+           NOW PLAYING VIEW
+        ============================ */
+        #view-nowplaying {
+            min-height: calc(100vh - var(--header-height) - var(--player-height));
+            display: none;
+            background: linear-gradient(160deg, var(--np-color, #222) 0%, #0a0a0a 55%);
+        }
+        #view-nowplaying.active { display: flex; flex-direction: column; }
+
+        .np-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 24px;
+            gap: 32px;
+            text-align: center;
+        }
+
+        .np-art {
+            width: min(280px, 70vw);
+            height: min(280px, 70vw);
+            border-radius: 12px;
+            background: var(--np-color, #333);
+            box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+            transition: background 0.5s;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 5rem;
+            animation: floatArt 4s ease-in-out infinite;
+        }
+
+        @keyframes floatArt {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .np-info h2 { font-size: 1.8rem; font-weight: 800; margin-bottom: 6px; }
+        .np-info p { color: var(--text-grey); font-size: 1rem; }
+        .np-info .like-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; margin-left: 12px; vertical-align: middle; }
+
+        .np-controls {
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .np-progress {
+            width: 100%;
+        }
+
+        .np-progress-bar {
+            width: 100%;
+            height: 5px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 3px;
+            cursor: pointer;
+            position: relative;
+            margin-bottom: 8px;
+        }
+
+        .np-progress-fill {
+            height: 100%;
+            width: 30%;
+            background: var(--primary-yellow);
+            border-radius: 3px;
+            position: relative;
+            transition: width 0.1s linear;
+        }
+
+        .np-progress-fill::after {
+            content: '';
+            width: 14px; height: 14px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            right: -7px; top: -4.5px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .np-progress-bar:hover .np-progress-fill::after { opacity: 1; }
+
+        .np-time { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-grey); }
+
+        .np-btn-row {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+        }
+
+        .np-ctrl-btn {
+            background: none; border: none; cursor: pointer;
+            color: var(--text-grey); font-size: 1.5rem;
+            transition: color 0.2s, transform 0.1s;
+            padding: 8px;
+        }
+        .np-ctrl-btn:hover { color: white; transform: scale(1.1); }
+
+        .np-play-btn {
+            width: 64px; height: 64px;
+            background: var(--primary-yellow);
+            border-radius: 50%; border: none; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem; color: black;
+            box-shadow: 0 4px 20px rgba(240,219,79,0.4);
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .np-play-btn:hover { transform: scale(1.08); box-shadow: 0 6px 28px rgba(240,219,79,0.5); }
+        .np-play-btn:active { transform: scale(0.96); }
+
+        .np-extras {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .np-extra-btn {
+            background: none; border: none; cursor: pointer;
+            color: var(--text-grey); font-size: 1rem;
+            transition: color 0.2s;
+            padding: 8px;
+        }
+        .np-extra-btn:hover { color: white; }
+        .np-extra-btn.active { color: var(--primary-yellow); }
+
+        /* ============================
+           PLAYER BAR
+        ============================ */
+        .player-bar {
+            height: var(--player-height);
+            background-color: #111;
+            border-top: 1px solid #222;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            justify-content: space-between;
+            gap: 12px;
+            z-index: 150;
+            flex-shrink: 0;
+        }
+
+        .now-playing-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            min-width: 0;
+            cursor: pointer;
+        }
+
+        #current-art {
+            width: 52px; height: 52px;
+            border-radius: 6px;
+            background: var(--primary-yellow);
+            transition: background 0.4s;
+            flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .track-info { min-width: 0; }
+        .track-info h4 { font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .track-info p { font-size: 0.72rem; color: var(--text-grey); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .bar-controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            flex: 1.5;
+        }
+
+        .bar-btn-row { display: flex; align-items: center; gap: 18px; }
+
+        .bar-ctrl {
+            background: none; border: none; cursor: pointer;
+            color: var(--text-grey); font-size: 1rem;
+            transition: color 0.2s, transform 0.1s;
+            padding: 4px;
+        }
+        .bar-ctrl:hover { color: white; transform: scale(1.15); }
+
+        .bar-play {
+            width: 36px; height: 36px;
+            background: white;
+            border-radius: 50%; border: none; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.9rem; color: black;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .bar-play:hover { background: var(--primary-yellow); transform: scale(1.1); }
+
+        .bar-progress {
+            display: flex; align-items: center; gap: 8px;
+            width: 100%;
+        }
+        .bar-progress span { font-size: 0.68rem; color: var(--text-grey); flex-shrink: 0; }
+
+        .bar-prog-track {
+            flex: 1;
+            height: 3px;
+            background: #4a4a4a;
+            border-radius: 2px;
+            cursor: pointer;
+        }
+        .bar-prog-fill {
+            height: 100%;
+            width: 30%;
+            background: var(--primary-yellow);
+            border-radius: 2px;
+        }
+
+        .vol-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            justify-content: flex-end;
+        }
+        .vol-container span { font-size: 1rem; }
+        .vol-track {
+            width: 80px; height: 3px;
+            background: #4a4a4a; border-radius: 2px;
+            cursor: pointer;
+        }
+        .vol-fill { height: 100%; width: 75%; background: var(--text-grey); border-radius: 2px; }
+
+        /* ============================
+           FOOTER
+        ============================ */
+        .site-footer {
+            background: #000;
+            border-top: 1px solid #1a1a1a;
+            padding: 20px 24px;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #555;
+            flex-shrink: 0;
+            /* Footer is inside main scroll area, shows after content */
+        }
+        .site-footer span { color: var(--primary-yellow); font-weight: 600; }
+        .site-footer .volt-mark { font-weight: 800; color: #333; margin-top: 4px; }
+
+        /* ============================
+           MOBILE BOTTOM TAB BAR
+        ============================ */
+        .mobile-tab-bar {
+            display: none;
+            position: fixed;
+            bottom: var(--player-height);
+            left: 0; right: 0;
+            height: 56px;
+            background: #0d0d0d;
+            border-top: 1px solid #222;
+            z-index: 160;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .tab-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-grey);
+            font-size: 0.6rem;
+            font-family: inherit;
+            font-weight: 600;
+            padding: 6px 16px;
+            transition: color 0.2s;
+        }
+        .tab-btn svg { width: 20px; height: 20px; fill: currentColor; }
+        .tab-btn.active { color: var(--primary-yellow); }
+
+        /* ============================
+           RESPONSIVE
+        ============================ */
+        @media (max-width: 768px) {
+            nav { display: none; }
+            .mobile-tab-bar { display: flex; }
+
+            .bar-controls { display: none; }
+            .vol-container { display: none; }
+
+            .now-playing-bar { flex: 1; }
+
+            .player-bar {
+                padding: 0 16px;
+                height: var(--player-height);
+            }
+
+            .bar-play-mobile {
+                display: flex !important;
+            }
+
+            header { padding: 0 16px; }
+            .search-container { max-width: 100%; }
+
+            .library-hero h1 { font-size: 2.2rem; }
+            .liked-heart-big { width: 120px; height: 120px; font-size: 3rem; }
+
+            .song-table .hide-mobile { display: none; }
+
+            main { padding-bottom: calc(var(--player-height) + 56px + 20px); }
+
+            .np-art { width: min(220px, 65vw); height: min(220px, 65vw); }
+            .np-info h2 { font-size: 1.4rem; }
+
+            .genre-hero h1 { font-size: 2rem; }
+
+            section { padding: 0 16px; }
+            .library-hero { padding: 36px 16px 20px; }
+        }
+
+        @media (max-width: 480px) {
+            .genre-grid { grid-template-columns: repeat(2, 1fr); }
+            .podcast-grid { grid-template-columns: 1fr; }
+            .album-card { min-width: 140px; max-width: 140px; }
+        }
+
+        /* Mobile play button in bar (shown only on mobile) */
+        .bar-play-mobile {
+            display: none;
+            width: 40px; height: 40px;
+            background: var(--primary-yellow);
+            border-radius: 50%; border: none; cursor: pointer;
+            align-items: center; justify-content: center;
+            font-size: 1rem; color: black;
+            flex-shrink: 0;
+        }
+
+        /* ============================
+           QUEUE / LYRICS TAB
+        ============================ */
+        .np-tabs {
+            display: flex;
+            gap: 0;
+            border-bottom: 1px solid #222;
+            padding: 0 24px;
+        }
+        .np-tab {
+            padding: 12px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-grey);
+            font-size: 0.85rem;
+            font-weight: 600;
+            font-family: inherit;
+            border-bottom: 2px solid transparent;
+            transition: color 0.2s, border-color 0.2s;
+            margin-bottom: -1px;
+        }
+        .np-tab.active { color: var(--primary-yellow); border-bottom-color: var(--primary-yellow); }
+
+        .np-tab-content { display: none; padding: 20px 24px; }
+        .np-tab-content.active { display: block; }
+
+        .lyrics-text {
+            font-size: 1.1rem;
+            line-height: 2;
+            color: var(--text-grey);
+            font-weight: 500;
+        }
+        .lyrics-text .active-line { color: white; font-size: 1.3rem; font-weight: 700; }
+
+        .queue-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .queue-item:hover { background: rgba(255,255,255,0.05); }
+        .queue-art { width: 44px; height: 44px; border-radius: 4px; flex-shrink: 0; }
+        .queue-item h4 { font-size: 0.88rem; font-weight: 500; }
+        .queue-item p { font-size: 0.75rem; color: var(--text-grey); }
+        .queue-dur { margin-left: auto; font-size: 0.78rem; color: var(--text-grey); }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR (desktop) -->
+    <nav id="desktop-nav">
+        <div class="logo">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="var(--primary-yellow)"><path d="M13 10V3L4 14H11V21L20 10H13Z"/></svg>
+            <span>VOLT.</span>
+        </div>
+
+        <a class="nav-link active" onclick="navigate('home')">
+            <svg viewBox="0 0 24 24"><path d="M10 20V14H14V20H19V12H22L12 3L2 12H5V20H10Z"/></svg>
+            <span>Home</span>
+        </a>
+
+        <a class="nav-link" onclick="navigate('search')">
+            <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 5L20.49 19l-5-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <span>Search</span>
+        </a>
+
+        <a class="nav-link" onclick="navigate('library')">
+            <svg viewBox="0 0 24 24"><path d="M12 3V13.55C11.41 13.21 10.73 13 10 13C7.79 13 6 14.79 6 17C6 19.21 7.79 21 10 21C12.21 21 14 19.21 14 17V7H18V3H12Z"/></svg>
+            <span>Your Library</span>
+        </a>
+
+        <hr class="nav-divider" style="margin-top: auto;">
+
+        <a class="nav-link" onclick="navigate('library')">
+            <svg viewBox="0 0 24 24"><path d="M12 21.35L10.55 20.03C5.4 15.36 2 12.28 2 8.5C2 5.42 4.42 3 7.5 3C9.24 3 10.91 3.81 12 5.09C13.09 3.81 14.76 3 16.5 3C19.58 3 22 5.42 22 8.5C22 12.28 18.6 15.36 13.45 20.04L12 21.35Z"/></svg>
+            <span>Liked Songs</span>
+        </a>
+    </nav>
+
+    <!-- CONTENT WRAPPER -->
+    <div class="content-wrapper">
+        <header>
+            <div class="header-left">
+                <button class="back-btn" id="back-btn" onclick="goBack()">‹</button>
+            </div>
+            <div class="search-container">
+                <svg viewBox="0 0 24 24" width="18" height="18"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 5L20.49 19l-5-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                <input type="text" placeholder="What do you want to listen to?" id="search-input">
+            </div>
+            <div class="user-avatar">U</div>
+        </header>
+
+        <main id="scroll-main">
+            <!-- ===== HOME VIEW ===== -->
+            <div id="view-home" class="view active">
+                <section style="padding-top: 30px;">
+                    <h2>Jump Back In</h2>
+                    <div class="horizontal-scroll" id="suggested-albums"></div>
+                </section>
+                <section>
+                    <h2>Podcasts for You</h2>
+                    <div class="podcast-grid" id="podcast-list"></div>
+                </section>
+                <section>
+                    <h2>Trending Near You</h2>
+                    <div class="horizontal-scroll" id="trending-feed"></div>
+                </section>
+                <div class="site-footer">
+                    <!-- ✏️ ADD YOUR NAMES BELOW -->
+                    Made with ♥ by <span>Juan dela Cruz</span> &amp; <span>Maria Santos</span>
+                    <!-- ✏️ ADD YOUR NAMES ABOVE -->
+                    <div class="volt-mark">VOLT MUSIC © 2025</div>
+                </div>
+            </div>
+
+            <!-- ===== SEARCH VIEW ===== -->
+            <div id="view-search" class="view">
+                <section style="padding-top: 30px;">
+                    <h2>Browse All Genres</h2>
+                    <div class="genre-grid" id="genre-container"></div>
+                </section>
+            </div>
+
+            <!-- ===== LIBRARY VIEW ===== -->
+            <div id="view-library" class="view">
+                <div class="library-hero">
+                    <div class="liked-heart-big">♥</div>
+                    <div>
+                        <p style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; color: var(--text-grey);">Playlist</p>
+                        <h1 style="font-size: 3.5rem; font-weight: 800; letter-spacing: -2px; line-height: 1;">Liked Songs</h1>
+                        <p style="font-size: 0.875rem; margin-top: 10px; color: var(--text-grey);"><strong style="color: white;">User</strong> • 5 songs</p>
+                    </div>
+                </div>
+                <section>
+                    <table class="song-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 36px;">#</th>
+                                <th>Title</th>
+                                <th class="hide-mobile">Album</th>
+                                <th style="text-align: right;">Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="library-song-list"></tbody>
+                    </table>
+                </section>
+            </div>
+
+            <!-- ===== GENRE SONGS VIEW ===== -->
+            <div id="view-genre" class="view">
+                <div class="genre-hero" id="genre-hero-bg">
+                    <p style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.7); margin-bottom: 8px;">Genre</p>
+                    <h1 id="genre-view-title">Genre Name</h1>
+                    <p id="genre-view-count" style="margin-top: 6px; color: rgba(255,255,255,0.7);">0 songs</p>
+                </div>
+                <section>
+                    <table class="song-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 36px;">#</th>
+                                <th>Title</th>
+                                <th class="hide-mobile">Album</th>
+                                <th style="text-align: right;">Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="genre-song-list"></tbody>
+                    </table>
+                </section>
+            </div>
+
+            <!-- ===== NOW PLAYING VIEW ===== -->
+            <div id="view-nowplaying" class="view">
+                <div class="np-container">
+                    <div class="np-art" id="np-art">🎵</div>
+                    <div class="np-info">
+                        <h2 id="np-title">Electric Dreams</h2>
+                        <p id="np-artist">Flora
+                            <button class="like-btn" id="np-like-btn" onclick="toggleLike()">🤍</button>
+                        </p>
+                    </div>
+                    <div class="np-controls">
+                        <div class="np-progress">
+                            <div class="np-progress-bar" id="np-prog-bar" onclick="seekProgress(event)">
+                                <div class="np-progress-fill" id="np-prog-fill"></div>
+                            </div>
+                            <div class="np-time">
+                                <span id="np-cur-time">0:45</span>
+                                <span id="np-dur">3:45</span>
+                            </div>
+                        </div>
+                        <div class="np-btn-row">
+                            <button class="np-ctrl-btn" id="shuffle-btn" onclick="this.classList.toggle('active'); this.style.color = this.classList.contains('active') ? 'var(--primary-yellow)' : '';" title="Shuffle">⇄</button>
+                            <button class="np-ctrl-btn" onclick="prevTrack()" title="Previous">⏮</button>
+                            <button class="np-play-btn" id="np-play-btn" onclick="togglePlay()">▶</button>
+                            <button class="np-ctrl-btn" onclick="nextTrack()" title="Next">⏭</button>
+                            <button class="np-ctrl-btn" id="repeat-btn" onclick="this.classList.toggle('active'); this.style.color = this.classList.contains('active') ? 'var(--primary-yellow)' : '';" title="Repeat">↻</button>
+                        </div>
+                        <div class="np-extras">
+                            <button class="np-extra-btn" title="Add to queue">☰</button>
+                            <button class="np-extra-btn" title="Share">↗</button>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="font-size: 0.9rem; color: var(--text-grey);">🔊</span>
+                                <div class="vol-track" style="width: 90px;"><div class="vol-fill"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="np-tabs">
+                    <button class="np-tab active" onclick="switchNpTab('lyrics', this)">Lyrics</button>
+                    <button class="np-tab" onclick="switchNpTab('queue', this)">Up Next</button>
+                </div>
+
+                <div id="np-tab-lyrics" class="np-tab-content active">
+                    <div class="lyrics-text" id="np-lyrics">
+                        <p class="active-line">Spinning in electric light</p>
+                        <p>Where the city meets the night</p>
+                        <p>Running through the neon rain</p>
+                        <p>Can you feel it in your veins?</p>
+                        <br>
+                        <p>Electric dreams, electric dreams</p>
+                        <p>Dancing on the voltage streams</p>
+                        <p>Electric dreams, electric dreams</p>
+                        <p>Nothing's ever what it seems...</p>
+                    </div>
+                </div>
+                <div id="np-tab-queue" class="np-tab-content">
+                    <div id="np-queue-list"></div>
+                </div>
+            </div>
+        </main>
+
+        <!-- PLAYER BAR -->
+        <footer class="player-bar">
+            <div class="now-playing-bar" onclick="navigate('nowplaying')">
+                <div id="current-art">🎵</div>
+                <div class="track-info">
+                    <h4 id="player-title">Welcome to Volt</h4>
+                    <p id="player-artist">Pick a vibe</p>
+                </div>
+            </div>
+
+            <!-- Desktop controls -->
+            <div class="bar-controls">
+                <div class="bar-btn-row">
+                    <button class="bar-ctrl" onclick="prevTrack()">⏮</button>
+                    <button class="bar-play" id="bar-play-btn" onclick="togglePlay()">▶</button>
+                    <button class="bar-ctrl" onclick="nextTrack()">⏭</button>
+                </div>
+                <div class="bar-progress">
+                    <span id="bar-cur">0:45</span>
+                    <div class="bar-prog-track"><div class="bar-prog-fill" id="bar-prog-fill"></div></div>
+                    <span id="bar-dur">3:45</span>
+                </div>
+            </div>
+
+            <!-- Mobile play button -->
+            <button class="bar-play-mobile" id="bar-play-mobile" onclick="togglePlay()">▶</button>
+
+            <div class="vol-container">
+                <span>🔊</span>
+                <div class="vol-track"><div class="vol-fill"></div></div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- MOBILE BOTTOM TAB BAR -->
+    <div class="mobile-tab-bar">
+        <button class="tab-btn active" id="tab-home" onclick="navigate('home')">
+            <svg viewBox="0 0 24 24"><path d="M10 20V14H14V20H19V12H22L12 3L2 12H5V20H10Z"/></svg>
+            Home
+        </button>
+        <button class="tab-btn" id="tab-search" onclick="navigate('search')">
+            <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 5L20.49 19l-5-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            Search
+        </button>
+        <button class="tab-btn" id="tab-library" onclick="navigate('library')">
+            <svg viewBox="0 0 24 24"><path d="M12 3V13.55C11.41 13.21 10.73 13 10 13C7.79 13 6 14.79 6 17C6 19.21 7.79 21 10 21C12.21 21 14 19.21 14 17V7H18V3H12Z"/></svg>
+            Library
+        </button>
+        <button class="tab-btn" id="tab-nowplaying" onclick="navigate('nowplaying')">
+            <svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            Now Playing
+        </button>
+    </div>
+
+<script>
+// ===========================
+// DATA
+// ===========================
+const songs = [
+    { id: 1, name: "Electric Dreams", artist: "Flora", album: "Techno Bloom", color: "#c8a800", emoji: "⚡", time: "3:45", genre: "Electronic" },
+    { id: 2, name: "Midnight City", artist: "The Midnight", album: "After Hours", color: "#cc5500", emoji: "🌆", time: "4:12", genre: "Indie" },
+    { id: 3, name: "Static Pulse", artist: "Oscillator", album: "Signal Noise", color: "#607080", emoji: "📡", time: "2:58", genre: "Electronic" },
+    { id: 4, name: "Neon Sunset", artist: "Retrowave", album: "Cyber Sunset", color: "#cc0044", emoji: "🌇", time: "3:30", genre: "Pop" },
+    { id: 5, name: "Quiet Mind", artist: "Study Beats", album: "Deep Focus", color: "#1a6ba0", emoji: "🎧", time: "5:10", genre: "Jazz" },
+    { id: 6, name: "Voltage Rush", artist: "Neon Pack", album: "Live Wire", color: "#8a2be2", emoji: "🔋", time: "3:22", genre: "Electronic" },
+    { id: 7, name: "Sunset Groove", artist: "Chill Mode", album: "Evening Mix", color: "#e07000", emoji: "🎸", time: "4:05", genre: "R&B" },
+    { id: 8, name: "Deep Cut", artist: "Sub Bass", album: "Underground", color: "#2a6a2a", emoji: "🥁", time: "3:55", genre: "Hip-Hop" },
+];
+
+const podcasts = [
+    { name: "The Daily Volt", host: "Sarah Sparks", color: "#1a3a5c", emoji: "⚡" },
+    { name: "Code & Coffee", host: "Dev Dan", color: "#3a1a1a", emoji: "☕" },
+    { name: "Mystery Mix", host: "Urban Legends", color: "#1a1a3a", emoji: "🎙️" },
+];
+
+const genres = [
+    { title: "Pop", color: "#8d67ab", songs: 1, emoji: "🎤" },
+    { title: "Hip-Hop", color: "#ba5d07", songs: 1, emoji: "🎤" },
+    { title: "Electronic", color: "#e8115b", songs: 3, emoji: "🎛️" },
+    { title: "Rock", color: "#148a08", songs: 0, emoji: "🎸" },
+    { title: "Jazz", color: "#777777", songs: 1, emoji: "🎷" },
+    { title: "Classical", color: "#503750", songs: 0, emoji: "🎻" },
+    { title: "R&B", color: "#dc148c", songs: 1, emoji: "🎵" },
+    { title: "Indie", color: "#608108", songs: 1, emoji: "🎶" },
+];
+
+// ===========================
+// STATE
+// ===========================
+let currentSong = songs[0];
+let isPlaying = false;
+let isLiked = false;
+let previousView = 'home';
+let currentView = 'home';
+
+// ===========================
+// NAVIGATION
+// ===========================
+function navigate(viewId, fromBack = false) {
+    if (!fromBack && currentView !== viewId) previousView = currentView;
+    currentView = viewId;
+
+    // Update views
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    const target = document.getElementById(`view-${viewId}`);
+    if (target) target.classList.add('active');
+
+    // Scroll to top
+    document.getElementById('scroll-main').scrollTop = 0;
+
+    // Update desktop nav
+    document.querySelectorAll('#desktop-nav .nav-link').forEach(l => l.classList.remove('active'));
+    if (viewId === 'home') document.querySelectorAll('#desktop-nav .nav-link')[0].classList.add('active');
+    if (viewId === 'search') document.querySelectorAll('#desktop-nav .nav-link')[1].classList.add('active');
+    if (viewId === 'library') document.querySelectorAll('#desktop-nav .nav-link')[2].classList.add('active');
+
+    // Update mobile tabs
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    const tabMap = { home: 'tab-home', search: 'tab-search', library: 'tab-library', nowplaying: 'tab-nowplaying' };
+    const tabEl = document.getElementById(tabMap[viewId]);
+    if (tabEl) tabEl.classList.add('active');
+
+    // Search focus
+    if (viewId === 'search') setTimeout(() => document.getElementById('search-input').focus(), 100);
+
+    // Back button logic
+    const backBtn = document.getElementById('back-btn');
+    const showBack = (viewId === 'genre' || viewId === 'nowplaying');
+    backBtn.classList.toggle('visible', showBack);
+}
+
+function goBack() {
+    navigate(previousView, true);
+}
+
+// ===========================
+// GENRE VIEW
+// ===========================
+function openGenre(genre) {
+    previousView = 'search';
+    currentView = 'genre';
+
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-genre').classList.add('active');
+    document.getElementById('scroll-main').scrollTop = 0;
+
+    document.getElementById('genre-view-title').textContent = genre.title;
+    const heroEl = document.getElementById('genre-hero-bg');
+    heroEl.style.setProperty('--genre-color', genre.color);
+    heroEl.style.background = `linear-gradient(to bottom, ${genre.color}88, transparent)`;
+
+    const genreSongs = songs.filter(s => s.genre === genre.title);
+    document.getElementById('genre-view-count').textContent = `${genreSongs.length} song${genreSongs.length !== 1 ? 's' : ''}`;
+
+    const tbody = document.getElementById('genre-song-list');
+    tbody.innerHTML = '';
+
+    if (genreSongs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="padding: 40px; text-align: center; color: var(--text-grey);">No songs in this genre yet.</td></tr>`;
+        return;
+    }
+
+    genreSongs.forEach((song, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td style="color: var(--text-grey);">${i + 1}</td>
+            <td>
+                <div class="track-cell">
+                    <div class="small-art" style="background:${song.color}; display:flex;align-items:center;justify-content:center;font-size:1.2rem;">${song.emoji}</div>
+                    <div>
+                        <h4>${song.name}</h4>
+                        <p>${song.artist}</p>
+                    </div>
+                </div>
+            </td>
+            <td class="hide-mobile" style="color:var(--text-grey);">${song.album}</td>
+            <td style="text-align:right;color:var(--text-grey);">${song.time}</td>
+        `;
+        tr.onclick = () => { updatePlayer(song); navigate('nowplaying'); };
+        tbody.appendChild(tr);
+    });
+
+    document.getElementById('back-btn').classList.add('visible');
+
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-search').classList.add('active');
+}
+
+// ===========================
+// NOW PLAYING
+// ===========================
+function updatePlayer(song) {
+    currentSong = song;
+
+    // Player bar
+    document.getElementById('player-title').textContent = song.name;
+    document.getElementById('player-artist').textContent = song.artist;
+    document.getElementById('current-art').style.background = song.color;
+    document.getElementById('current-art').textContent = song.emoji || '🎵';
+
+    // Now Playing screen
+    document.getElementById('np-title').textContent = song.name;
+    document.getElementById('np-artist').innerHTML = song.artist + ' <button class="like-btn" id="np-like-btn" onclick="toggleLike()">' + (isLiked ? '❤️' : '🤍') + '</button>';
+    document.getElementById('np-art').style.background = song.color;
+    document.getElementById('np-art').textContent = song.emoji || '🎵';
+    document.getElementById('np-dur').textContent = song.time;
+    document.getElementById('bar-dur').textContent = song.time;
+    document.documentElement.style.setProperty('--np-color', song.color);
+
+    isPlaying = true;
+    updatePlayState();
+    buildQueue();
+}
+
+function togglePlay() {
+    isPlaying = !isPlaying;
+    updatePlayState();
+}
+
+function updatePlayState() {
+    const icon = isPlaying ? '⏸' : '▶';
+    document.getElementById('np-play-btn').textContent = icon;
+    document.getElementById('bar-play-btn').textContent = isPlaying ? '⏸' : '▶';
+    document.getElementById('bar-play-mobile').textContent = isPlaying ? '⏸' : '▶';
+}
+
+function prevTrack() {
+    const idx = songs.findIndex(s => s.id === currentSong.id);
+    const prev = songs[(idx - 1 + songs.length) % songs.length];
+    updatePlayer(prev);
+}
+
+function nextTrack() {
+    const idx = songs.findIndex(s => s.id === currentSong.id);
+    const next = songs[(idx + 1) % songs.length];
+    updatePlayer(next);
+}
+
+function toggleLike() {
+    isLiked = !isLiked;
+    const btn = document.getElementById('np-like-btn');
+    if (btn) btn.textContent = isLiked ? '❤️' : '🤍';
+}
+
+function seekProgress(e) {
+    const bar = e.currentTarget;
+    const pct = e.offsetX / bar.offsetWidth;
+    document.getElementById('np-prog-fill').style.width = (pct * 100) + '%';
+    document.getElementById('bar-prog-fill').style.width = (pct * 100) + '%';
+}
+
+function switchNpTab(tab, btn) {
+    document.querySelectorAll('.np-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.np-tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`np-tab-${tab}`).classList.add('active');
+}
+
+function buildQueue() {
+    const list = document.getElementById('np-queue-list');
+    list.innerHTML = '';
+    const upcoming = [...songs.filter(s => s.id !== currentSong.id)];
+    upcoming.forEach(song => {
+        const el = document.createElement('div');
+        el.className = 'queue-item';
+        el.innerHTML = `
+            <div class="queue-art" style="background:${song.color};display:flex;align-items:center;justify-content:center;font-size:1.3rem;">${song.emoji}</div>
+            <div>
+                <h4>${song.name}</h4>
+                <p>${song.artist}</p>
+            </div>
+            <span class="queue-dur">${song.time}</span>
+        `;
+        el.onclick = () => updatePlayer(song);
+        list.appendChild(el);
+    });
+}
+
+// ===========================
+// INIT
+// ===========================
+function init() {
+    // Suggested albums
+    const albumContainer = document.getElementById('suggested-albums');
+    const trendingContainer = document.getElementById('trending-feed');
+    songs.slice(0, 5).forEach(song => {
+        albumContainer.appendChild(createAlbumCard(song));
+        trendingContainer.appendChild(createAlbumCard(song));
+    });
+
+    // Podcasts
+    const podContainer = document.getElementById('podcast-list');
+    podcasts.forEach(pod => {
+        const card = document.createElement('div');
+        card.className = 'podcast-card';
+        card.innerHTML = `
+            <div class="podcast-img" style="background:${pod.color};display:flex;align-items:center;justify-content:center;font-size:2rem;">${pod.emoji}</div>
+            <div>
+                <h4>${pod.name}</h4>
+                <p>${pod.host}</p>
+            </div>
+        `;
+        card.onclick = () => {
+            updatePlayer({ id: 99, name: pod.name, artist: pod.host, color: pod.color, emoji: pod.emoji, time: '28:00', album: 'Podcast' });
+            navigate('nowplaying');
+        };
+        podContainer.appendChild(card);
+    });
+
+    // Genres
+    const genreContainer = document.getElementById('genre-container');
+    genres.forEach(genre => {
+        const card = document.createElement('div');
+        card.className = 'genre-card';
+        card.style.backgroundColor = genre.color;
+        card.innerHTML = `
+            <h3>${genre.title}</h3>
+            <p>${genre.songs} song${genre.songs !== 1 ? 's' : ''}</p>
+            <div class="bg-note">${genre.emoji}</div>
+        `;
+        card.onclick = () => openGenre(genre);
+        genreContainer.appendChild(card);
+    });
+
+    // Library song list
+    const songList = document.getElementById('library-song-list');
+    songs.slice(0, 5).forEach((song, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td style="color:var(--text-grey);">${i + 1}</td>
+            <td>
+                <div class="track-cell">
+                    <div class="small-art" style="background:${song.color};display:flex;align-items:center;justify-content:center;font-size:1.2rem;">${song.emoji}</div>
+                    <div>
+                        <h4>${song.name}</h4>
+                        <p>${song.artist}</p>
+                    </div>
+                </div>
+            </td>
+            <td class="hide-mobile" style="color:var(--text-grey);">${song.album}</td>
+            <td style="text-align:right;color:var(--text-grey);">${song.time}</td>
+        `;
+        tr.onclick = () => { updatePlayer(song); navigate('nowplaying'); };
+        songList.appendChild(tr);
+    });
+
+    // Pre-load queue
+    buildQueue();
+}
+
+function createAlbumCard(song) {
+    const card = document.createElement('div');
+    card.className = 'album-card';
+    card.innerHTML = `
+        <div class="album-art" style="background:${song.color};display:flex;align-items:center;justify-content:center;font-size:2.5rem;">${song.emoji}</div>
+        <h4>${song.album}</h4>
+        <p>${song.artist}</p>
+    `;
+    card.onclick = () => { updatePlayer(song); navigate('nowplaying'); };
+    return card;
+}
+
+init();
+</script>
+</body>
+</html>
